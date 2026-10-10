@@ -67,7 +67,7 @@ claude-qwen() {
   local -x ANTHROPIC_MODEL="qwen3.8-27b"
   local -x ANTHROPIC_DEFAULT_HAIKU_MODEL="qwen3.8-27b"         # background tasks hit the local model too
   local -x CLAUDE_CODE_MAX_OUTPUT_TOKENS=40000
-  local -x CLAUDE_CODE_MAX_CONTEXT_TOKENS=262144
+  local -x CLAUDE_CODE_MAX_CONTEXT_TOKENS=258720   # server max_model_len (4 MP image cap, 2026-10-10)
 
   # Nothing starts the server automatically -- WSL2 is not up when Windows boots,
   # so a Docker restart policy can never fire. Fail here, where the cause is
