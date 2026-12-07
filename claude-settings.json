@@ -8,7 +8,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/statusline.sh -s v1 -w 30",
+    "command": "~/.claude/statusline.sh",
     "padding": 2
   },
   "enabledPlugins": {

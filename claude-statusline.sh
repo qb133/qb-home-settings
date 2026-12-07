@@ -1,17 +1,8 @@
 #!/usr/bin/env bash
 # Claude Code status line.
-# Usage: statusline.sh [-b] [-s style] [-w width]
-#   -b: show brackets around progress bar
-#   -s style: v1, v2, v3, v4 (default: v1)
-#   -w width: bar width (default: 20)
 #
 # Portable across macOS (stock /bin/bash 3.2) and Linux/WSL (bash 5.x):
 # no bash 4+ syntax, no GNU-only flags, no byte-oriented tr on UTF-8.
-
-STYLE="v1"
-BAR_WIDTH=20
-BAR_LEFT=""
-BAR_RIGHT=""
 
 # ASCII digits only; rejects empty, negative, float and junk values.
 is_uint() {
@@ -21,26 +12,22 @@ is_uint() {
     esac
 }
 
-# Leading ':' silences getopts' own stderr, so a stray flag never
-# corrupts the status line.
-while getopts ":bs:w:" opt; do
-    case $opt in
-        b) BAR_LEFT="["; BAR_RIGHT="]" ;;
-        s) STYLE="$OPTARG" ;;
-        w) BAR_WIDTH="$OPTARG" ;;
-        *) ;;
-    esac
-done
-
-is_uint "$BAR_WIDTH" || BAR_WIDTH=20
-
-case "$STYLE" in
-    v1) FILL_CHAR='█'; EMPTY_CHAR='━' ;;
-    v2) FILL_CHAR='▓'; EMPTY_CHAR='░' ;;
-    v3) FILL_CHAR='⣿'; EMPTY_CHAR='⣀' ;;
-    v4) FILL_CHAR='┃'; EMPTY_CHAR='╌' ;;
-    *)  FILL_CHAR='█'; EMPTY_CHAR='━' ;;
-esac
+# Compact token count into the variable named $1: 567, 1.2k, 46k, 258k, 1.3M.
+# One decimal below 100 of a unit, a trailing ".0" dropped; integer math only.
+fmt_tokens() {
+    local n=$2 unit=k div=1000 t
+    if [ "$n" -lt 1000 ]; then printf -v "$1" '%s' "$n"; return; fi
+    # Switch to M where k would round up to 1000k.
+    [ "$n" -ge 999500 ] && { unit=M; div=1000000; }
+    t=$(( (n * 10 + div / 2) / div ))   # tenths of a unit, rounded
+    if [ "$t" -ge 1000 ]; then
+        printf -v "$1" '%d%s' $(( (n + div / 2) / div )) "$unit"
+    elif [ $((t % 10)) -eq 0 ]; then
+        printf -v "$1" '%d%s' $((t / 10)) "$unit"
+    else
+        printf -v "$1" '%d.%d%s' $((t / 10)) $((t % 10)) "$unit"
+    fi
+}
 
 GREEN=$'\033[32m'
 YELLOW=$'\033[33m'
@@ -71,24 +58,18 @@ is_uint "$PCT"  || PCT=0
 is_uint "$OTOK" || OTOK=0
 is_uint "$ITOK" || ITOK=0
 [ "$PCT" -gt 100 ] && PCT=100
-
-FILLED=$((PCT * BAR_WIDTH / 100))
-EMPTY=$((BAR_WIDTH - FILLED))
-BAR=""
-# Built with bash string substitution rather than tr: tr is byte-oriented
-# and truncates these 3-byte UTF-8 glyphs to a single invalid 0xE2 byte.
-[ "$FILLED" -gt 0 ] && { printf -v PAD "%${FILLED}s" ""; BAR="${PAD// /$FILL_CHAR}"; }
-[ "$EMPTY"  -gt 0 ] && { printf -v PAD "%${EMPTY}s"  ""; BAR="${BAR}${PAD// /$EMPTY_CHAR}"; }
+fmt_tokens ITOK "$ITOK"
+fmt_tokens OTOK "$OTOK"
 
 if [ "$PCT" -lt 50 ]; then
-    BAR_COLOR="$GREEN"
+    PCT_COLOR="$GREEN"
 elif [ "$PCT" -lt 80 ]; then
-    BAR_COLOR="$YELLOW"
+    PCT_COLOR="$YELLOW"
 else
-    BAR_COLOR="$RED"
+    PCT_COLOR="$RED"
 fi
 
-OUTPUT="$MODEL | i$ITOK, o$OTOK | ${BAR_LEFT}${BAR_COLOR}$BAR${RESET}${BAR_RIGHT} ${PCT}%"
+OUTPUT="$MODEL | i$ITOK, o$OTOK | ${PCT_COLOR}${PCT}%${RESET}"
 
 # --no-optional-locks keeps this frequently-polled script from racing a real
 # git command for index.lock.
