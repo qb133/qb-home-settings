@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Claude Code status line.
-#
 # Portable across macOS (stock /bin/bash 3.2) and Linux/WSL (bash 5.x):
 # no bash 4+ syntax, no GNU-only flags, no byte-oriented tr on UTF-8.
 
